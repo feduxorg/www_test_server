@@ -30,3 +30,7 @@
 .tmp/*
 !.tmp/keep
 .mcp.local.json
+
+# worktrees
+.worktrees/
+.claude/worktrees/
