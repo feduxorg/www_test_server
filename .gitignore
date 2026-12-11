@@ -25,3 +25,8 @@
 /src/.bundle
 /db/
 # /src/vendor/
+
+# agent setup
+.tmp/
+!.tmp/keep
+.mcp.local.json
