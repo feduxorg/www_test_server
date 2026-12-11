@@ -1,2 +1,0 @@
-module TestServer::ReflectorHelper
-end

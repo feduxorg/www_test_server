@@ -1,4 +1,3 @@
-require 'test_server/server_error'
 
 module TestServer
   class ErrorsController < ApplicationController

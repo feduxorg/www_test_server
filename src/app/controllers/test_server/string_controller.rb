@@ -1,4 +1,3 @@
-require 'test_server/permitted_params/string_parameter_sanitizer'
 
 module TestServer
   class StringController < ApplicationController

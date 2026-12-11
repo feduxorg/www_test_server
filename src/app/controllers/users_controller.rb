@@ -1,4 +1,3 @@
-require 'test_server/permitted_params/users_parameter_sanitizer'
 
 class UsersController < ApplicationController
   before_action :set_user, only: [:show, :edit, :destroy, :update, :toggle_approve, :toggle_removable]

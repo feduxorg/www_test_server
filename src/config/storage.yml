@@ -1,0 +1,8 @@
+test:
+  service: Disk
+  root: <%= Rails.root.join("tmp/storage") %>
+
+# STORAGE_PATH points to a Docker volume in the image (/db/storage).
+local:
+  service: Disk
+  root: <%= ENV.fetch("STORAGE_PATH") { Rails.root.join("storage") } %>

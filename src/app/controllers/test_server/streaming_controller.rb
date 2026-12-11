@@ -1,4 +1,3 @@
-require 'test_server/permitted_params/streaming_parameter_sanitizer'
 
 module TestServer
   class StreamingController < ApplicationController

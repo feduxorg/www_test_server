@@ -1,10 +1,9 @@
-require 'test_server/permitted_params/parameter_sanitizer'
 require 'resolv'
 
 class ApplicationController < ActionController::Base
   layout 'application'
 
-  include Pundit
+  include Pundit::Authorization
 
   include TestServer::WebHelper
 

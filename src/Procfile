@@ -1,3 +1,0 @@
-logrotate: bin/logrotate
-webapp: bin/puma
-cache: bin/memcached

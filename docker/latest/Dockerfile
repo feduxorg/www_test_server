@@ -1,128 +1,92 @@
-FROM golang:1.11 as generator
+# syntax=docker/dockerfile:1
+#
+# Stages:
+#   base    - Ruby runtime + OS packages shared by every stage
+#   build   - installs gems (all groups) and precompiles assets
+#   test    - build + Chromium for system specs (`make test`)
+#   (final) - slim production image (`make build`)
 
-# Set up environment
-RUN go get -u github.com/subfuzion/envtpl/...
-
-# Install file generator
-RUN install -m 0755 -D $GOPATH/bin/envtpl /usr/local/bin/envtpl
-
-######
-FROM ruby:2.6 as base
-
-RUN apt-get update -y \
-      && apt-get install -y memcached libmemcached-tools dumb-init libssl1.1 libpq5 ncdu postgresql-client-common
-
-# Testing repository - main, contrib and non-free branches
-RUN echo deb http://http.us.debian.org/debian testing main non-free contrib >> /etc/apt/sources.list
-RUN echo deb http://security.debian.org/ testing/updates main contrib non-free >> /etc/apt/sources.list
-
-# Add packages
-RUN apt-get update -y \
-      && apt-get install -y -t testing libsqlite3-0 \
-      && apt-get install -y -t testing file
-
-# Clean up
-RUN apt-get autoclean \
-  && apt-get clean \
-  && apt-get autoremove \
-  && rm -rf /var/lib/apt/lists/*
+ARG RUBY_VERSION=4.0.10
 
 ######
+FROM ruby:${RUBY_VERSION}-slim AS base
 
-FROM base as build
+WORKDIR /srv/app
 
-ENV DOCKER_BUILD "1"
+RUN apt-get update -qq \
+  && apt-get install --no-install-recommends -y \
+       ca-certificates curl dumb-init file gettext-base libjemalloc2 libpq5 libsqlite3-0 libyaml-0-2 netcat-openbsd \
+  && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives
+
+ENV BUNDLE_PATH="/usr/local/bundle" \
+    RACK_HOST="0.0.0.0" \
+    PORT="3000"
+
+######
+FROM base AS build
+
+RUN apt-get update -qq \
+  && apt-get install --no-install-recommends -y build-essential git libpq-dev libyaml-dev pkg-config \
+  && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives
+
+COPY src/Gemfile src/Gemfile.lock src/.ruby-version ./
+RUN bundle install --jobs 8 \
+  && rm -rf ~/.bundle/ "${BUNDLE_PATH}"/ruby/*/cache "${BUNDLE_PATH}"/ruby/*/bundler/gems/*/.git
+
+COPY src/ ./
+RUN bundle exec bootsnap precompile app/ lib/ \
+  && SECRET_KEY_BASE_DUMMY=1 RAILS_ENV=production bin/rails assets:precompile
+
+######
+FROM build AS test
+
+RUN apt-get update -qq \
+  && apt-get install --no-install-recommends -y chromium fonts-dejavu-core \
+  && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives
+
+ENV RAILS_ENV=test \
+    BROWSER_PATH=/usr/bin/chromium
+
+CMD ["bundle", "exec", "rspec"]
+
+######
+FROM base
+
+LABEL org.opencontainers.image.source="https://github.com/feduxorg/www_test_server" \
+      org.opencontainers.image.description="HTTP proxy test server"
+
 ARG RAILS_ENV=production
-ENV RAILS_ENV="${RAILS_ENV}"
-ENV RACK_HOST="0.0.0.0"
-ENV RACK_PORT=3000
-ENV DEFAULT_MAIL_URL_HOST "http://localhost:3000"
-ENV DATABASE_URL "sqlite3:/db/${RAILS_ENV}.sqlite3?timeout=10000"
+ENV RAILS_ENV="${RAILS_ENV}" \
+    BUNDLE_DEPLOYMENT="1" \
+    BUNDLE_WITHOUT="development:test" \
+    RAILS_LOG_TO_STDOUT="1" \
+    DEFAULT_MAIL_URL_HOST="http://localhost:3000" \
+    DATABASE_URL="sqlite3:/db/production.sqlite3?timeout=10000" \
+    STORAGE_PATH="/db/storage" \
+    CLAMAV_CLAMD_TCP_SOCKET="3310" \
+    CLAMAV_CLAMD_TCP_ADDRESS="clamav-1" \
+    LOGIN_VIA_SSL="false" \
+    LD_PRELOAD="/usr/local/lib/libjemalloc.so"
+
+RUN ln -sf /usr/lib/*-linux-gnu/libjemalloc.so.2 /usr/local/lib/libjemalloc.so \
+  && apt-get update -qq \
+  && apt-get install --no-install-recommends -y clamdscan \
+  && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives \
+  && groupadd --system --gid 1000 app \
+  && useradd app --uid 1000 --gid 1000 --create-home --shell /bin/bash \
+  && mkdir -p /db/storage && chown -R app:app /db /etc/clamav
+
+COPY --from=build "${BUNDLE_PATH}" "${BUNDLE_PATH}"
+COPY --from=build --chown=app:app /srv/app /srv/app
+COPY docker/latest/root /
+
+RUN echo "Build on $(date '+%Y-%m-%d %H:%M:%S')" > /release.txt \
+  && mkdir -p /srv/app/tmp /srv/app/log && chown -R app:app /srv/app/tmp /srv/app/log
+
+USER 1000:1000
 
 VOLUME ["/db"]
-
-ADD bin /srv/app/bin/
-ADD env.sh /srv/app/
-WORKDIR /srv/app
-
-# Install missing development packages
-# to make gems build
-RUN apt-get update -y \
-      && apt-get install -y libsqlite3-dev libssl-dev libpq-dev \
-      && apt-get install -y -t testing libmagic-dev
-
-# Install gems
-ADD src/Gemfile /srv/app/Gemfile
-ADD src/Gemfile.lock /srv/app/Gemfile.lock
-
-# Configure working directory
-WORKDIR /srv/app
-
-# Install gems
-RUN gem install -v 1.17.3 bundler
-RUN bundle config
-RUN bundle install --jobs 8
-RUN bundle show
-
-# Add app
-ADD src/ /srv/app
-
-# Pre-compile assets
-# Don't use bin/rails or bundle exec rails for this
-# This doesn't work
-RUN bin/rails assets:clobber \
-    && bin/rails assets:precompile
-
-# Add build file
-RUN echo "Build on $(date '+%Y-%m-%d %H:%M:%S')" > /release.txt \
-  && echo -n "App Version: " >> /release.txt
-
-##########
-
-FROM base
-MAINTAINER maxmeyer@users.noreply.github.com
-
-ENV DOCKER_BUILD "1"
-ARG RAILS_ENV=production
-ENV RAILS_ENV="${RAILS_ENV}"
-ENV RACK_HOST="0.0.0.0"
-ENV RACK_PORT=3000
-ENV DEFAULT_MAIL_URL_HOST "http://localhost:3000"
-ENV DATABASE_URL "sqlite3:db/${RAILS_ENV}.sqlite3?timeout=10000"
-ENV CLAMAV_CLAMD_TCP_SOCKET "3310"
-ENV CLAMAV_CLAMD_TCP_ADDRESS "clamav-1"
-ENV LOGIN_VIA_SSL "true"
-
-# Install clamAV
-RUN apt-get update -y \
-  && apt-get install -y clamdscan
-
-# Clean up install
-RUN apt-get autoclean -y \
-  && apt-get clean -y \
-  && apt-get autoremove -y  \
-  && rm -rf /var/lib/apt/lists/*
-
-# Copy from build
-COPY --from=build /srv/app /srv/app
-COPY --from=build /usr/local/bundle /usr/local/bundle
-COPY --from=build /release.txt /release.txt
-COPY --from=generator /usr/local/bin/envtpl /usr/local/bin/envtpl
-
-# Wait helper
-ADD docker/latest/root /
-
-# Working directory for app
-WORKDIR /srv/app
-
-# Make foreman happy
-# and start without any set env var
-# by .env*
-RUN touch /tmp/.env-intentionally-left-blank
-
-# Export things
 EXPOSE 3000
 
-# Set entrypoint for image/container
-ENTRYPOINT ["/usr/bin/dumb-init", "--"]
-CMD ["ruby", "/srv/app/Init"]
+ENTRYPOINT ["/usr/bin/dumb-init", "--", "/srv/app/bin/docker-entrypoint"]
+CMD ["./bin/rails", "server"]

@@ -1,4 +1,3 @@
-require 'test_server/permitted_params/uploader_parameter_sanitizer'
 
 module TestServer
   module FileUploader

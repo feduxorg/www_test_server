@@ -1,7 +1,9 @@
 class HostNameValidator < ActiveModel::EachValidator
-  def validate_each(record, attribute, value)
-    return if value.to_s =~ /(?:[[:alnum:]_-]+\.)*(?:[[:alnum:]_-]+)/
+  HOST_NAME = /\A(?:[[:alnum:]_-]+\.)*[[:alnum:]_-]+\.?\z/
 
-    record.errors.add(attribute, :invaid)
+  def validate_each(record, attribute, value)
+    return if HOST_NAME.match?(value.to_s)
+
+    record.errors.add(attribute, :invalid)
   end
 end

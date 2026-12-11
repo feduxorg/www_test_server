@@ -1,4 +1,3 @@
-require 'test_server/permitted_params/downloader_parameter_sanitizer'
 
 module TestServer
   class FileDownloadsController < ApplicationController
