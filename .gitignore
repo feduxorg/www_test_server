@@ -27,6 +27,6 @@
 # /src/vendor/
 
 # agent setup
-.tmp/
+.tmp/*
 !.tmp/keep
 .mcp.local.json
