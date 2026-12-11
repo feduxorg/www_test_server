@@ -1,4 +1,3 @@
-# encoding: utf-8
 module TestServer
   class Encoder
     include Comparable
@@ -8,11 +7,11 @@ module TestServer
     end
 
     def encode(string)
-      fail NotImplementedError, JSON.dump(method: 'encode')
+      raise NotImplementedError, "#{self.class} must implement #encode"
     end
 
     def decode(string)
-      fail NotImplementedError, JSON.dump(method: 'decode')
+      raise NotImplementedError, "#{self.class} must implement #decode"
     end
 
     def name?(n)
@@ -24,16 +23,11 @@ module TestServer
     end
 
     def hash
-      Digest::SHA1.hexdigest name.to_s
+      name.hash
     end
 
     def <=>(other)
       name <=> other.name
-    end
-
-    def find_by_name(name)
-    rescue NameError
-      raise 
     end
   end
 end

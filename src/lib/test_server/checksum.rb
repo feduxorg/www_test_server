@@ -1,4 +1,3 @@
-# encoding: utf-8
 module TestServer
   class Checksum
     attr_reader :algorithm, :prefix, :data, :engine

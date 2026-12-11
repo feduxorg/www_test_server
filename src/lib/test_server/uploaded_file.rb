@@ -1,66 +1,55 @@
-# encoding: utf-8
 module TestServer
+  # Wraps an uploaded file (ActionDispatch::Http::UploadedFile) and collects
+  # the results of the operations run against it.
   class UploadedFile
-    private
+    NullUpload = Data.define(:path, :original_filename, :size) do
+      def initialize(path: nil, original_filename: nil, size: 0) = super
+    end
 
-    attr_reader :uploaded_file
-
-    public
-
-    attr_accessor :filetype, :virus_id, :checksum
+    attr_accessor :filetype, :virus_id
+    attr_reader :checksum
 
     def initialize(uploaded_file)
-      if uploaded_file.respond_to? :tempfile
-        @uploaded_file = uploaded_file
-      else
-        @uploaded_file = OpenStruct.new
-      end
-
+      @uploaded_file = uploaded_file.respond_to?(:tempfile) ? uploaded_file : NullUpload.new
       @checksum = []
     end
 
+    # Each assignment adds another checksum (SHA256, MD5, ...).
     def checksum=(sum)
       @checksum << sum
     end
 
     def path
-      uploaded_file.path.to_s
+      @uploaded_file.path.to_s
     end
 
     def name
-      File.basename(uploaded_file.original_filename.to_s)
+      File.basename(@uploaded_file.original_filename.to_s)
     end
 
     def blank?
-      raw_size == 0
+      raw_size.zero?
     end
 
     def has_filetype?
-      !filetype.blank?
+      filetype.present?
     end
 
     def contains_virus?
-      !virus_id.blank?
+      virus_id.present?
     end
 
     def has_checksum?
-      !checksum.blank?
+      checksum.present?
     end
 
     def raw_size
-      uploaded_file.size || 0
+      @uploaded_file.size || 0
     end
 
+    # @return [Hash{Symbol => FileSize::Entry}] keyed by :b, :kib, :mib, :gib
     def size
-      formula = lambda { |number| raw_size.to_f  / (2**number) }
-
-      result = {}
-      result[:b] = FileSize.new(suffix: 'B', value: raw_size.to_s)
-      result[:kib] = FileSize.new(suffix: 'KiB', value: '%.2f' % formula.call(10))
-      result[:mib] = FileSize.new(suffix: 'MiB', value: '%.2f' % formula.call(20))
-      result[:gib] = FileSize.new(suffix: 'GiB', value: '%.2f' % formula.call(30))
-
-      result
+      FileSize.new(raw_size).to_h
     end
   end
 end

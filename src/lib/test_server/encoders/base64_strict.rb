@@ -1,4 +1,3 @@
-# encoding: utf-8
 module TestServer
   module Encoders
     class Base64Strict < Encoder

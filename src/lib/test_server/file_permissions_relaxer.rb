@@ -1,20 +1,13 @@
-# encoding: utf-8
-require 'logger'
+require "fileutils"
 
 module TestServer
+  # Makes the temp file world readable so a local clamd running as another
+  # user can read it.
   class FilePermissionsRelaxer
-    def initialize
-      @logger = if defined? Rails
-                  Rails.logger
-                else
-                  Logger.new($stderr)
-                end
-    end
-
     def use(file)
-      FileUtils.chmod 0666, file.path
-    rescue StandardError => err
-      @logger.error "#{err.class}: #{err.message}"
+      FileUtils.chmod 0o666, file.path
+    rescue StandardError => e
+      Rails.logger.error "#{e.class}: #{e.message}"
     end
   end
 end
