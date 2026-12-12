@@ -8,9 +8,9 @@
   - if policy(TestServer::FileDownload).show?
     = link_to t('views.application.buttons.cancel'), test_server_file_downloads_path, class: 'ts-button-cancel', name: 'cancel'
   - if policy(TestServer::FileDownload).show?
-    = link_to t('views.application.buttons.download'), attachment_url(@file_download, :file), download: @file_download.name, class: 'ts-button-download'
+    = link_to t('views.application.buttons.download'), rails_blob_path(@file_download.file, disposition: :attachment), data: { turbo: false }, class: 'ts-button-download'
   - if policy(TestServer::FileDownload).destroy?
-    = link_to t('views.application.buttons.destroy'), @file_download, :method => :delete, :data => { :confirm => 'Are you sure?' }, class: 'ts-button-destroy'
+    = link_to t('views.application.buttons.destroy'), @file_download, data: { turbo_method: :delete, turbo_confirm: 'Are you sure?' }, class: 'ts-button-destroy'
 
 %table.ts-item-table
   %tr

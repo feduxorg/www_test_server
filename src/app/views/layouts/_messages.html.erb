@@ -1,10 +1,6 @@
 <% flash.each do |key, value| %>
-<div class="alert alert-<%= key %>">
-  <a href="#" data-dismiss="alert" class="close">×</a>
-  <ul>
-    <li>
-      <%= value %>
-    </li>
-  </ul>
-</div>
+  <div class="alert alert-<%= key == "alert" ? "danger" : "info" %> alert-dismissible ts-flash-<%= key %>" role="alert">
+    <%= value %>
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+  </div>
 <% end %>

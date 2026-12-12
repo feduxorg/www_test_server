@@ -1,12 +1,11 @@
 %h1
   = t('views.file_uploader.upload.title')
 
-= form_for @file_upload, url: { action: :create }, html: { multipart: true, id: :form, class: :'ts-form' } do |form|
+= form_for @file_upload, url: { action: :create }, html: { multipart: true, id: :form, class: :'ts-form' }, data: { turbo: false } do |form|
   .ts-form-group
-    = form.hidden_field :uploaded_file
     %label{ for: :uploaded_file}
       = t('views.file_uploader.upload.fields.file')
-    = form.file_field :uploaded_file, html: { class: 'ts-field-file' }
+    = form.file_field :uploaded_file, class: 'ts-field-file'
     .ts-form-group-checkbox
       = form.check_box :virus_scan
       %label{ for: :virus_scan }
@@ -20,7 +19,7 @@
       %label{ for: :checksum_calculation }
         = t('views.file_uploader.upload.fields.checksum_calculation')
   = form.submit t('views.application.buttons.upload'), id: :upload, class: 'ts-button-upload', name: :upload
-  %a#reset.ts-button-reset{href: '#', name: 'reset'}
+  %button#reset.ts-button-reset{ type: 'reset' }
     = t('views.application.buttons.reset')
   %span.ts-inline#request-spinner
     = image_tag 'ajax-loader.gif', alt: t('views.file_uploader.upload.spinner.text')

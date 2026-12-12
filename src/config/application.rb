@@ -1,86 +1,57 @@
-require_relative 'boot'
+require_relative "boot"
 
-$LOAD_PATH.unshift File.expand_path('../../lib', __FILE__)
-
-require 'rails/all'
-require 'test_server'
+require "rails"
+require "active_model/railtie"
+require "active_job/railtie"
+require "active_record/railtie"
+require "active_storage/engine"
+require "action_controller/railtie"
+require "action_mailer/railtie"
+require "action_view/railtie"
 
 # Require the gems listed in Gemfile, including any gems
 # you've limited to :test, :development, or :production.
 Bundler.require(*Rails.groups)
 
-# Load environment
-Dotenv::Railtie.load
+require_relative "../lib/custom_logger_formatter"
+require_relative "../lib/app_config"
 
-module TestServer
+# The application module is deliberately NOT named `TestServer`: that name is
+# the domain namespace (models, controllers, lib) managed by Zeitwerk.
+module WwwTestServer
   class Application < Rails::Application
-    # Settings in config/environments/* take precedence over those specified here.
-    # Application configuration should go into files in config/initializers
-    # -- all .rb files in that directory are automatically loaded.
+    config.load_defaults 8.1
 
-    # Set Time.zone default to the specified zone and make Active Record auto-convert to this zone.
-    # Run "rake -D time" for a list of tasks for finding time zone names. Default is UTC.
-    # config.time_zone = 'Central Time (US & Canada)'
+    # lib/test_server/** is autoloaded (namespace TestServer::*).
+    config.autoload_lib(ignore: %w[assets tasks custom_logger_formatter.rb app_config.rb])
 
-    # The default locale is :en and all translations from config/locales/*.rb,yml are auto loaded.
-    # config.i18n.load_path += Dir[Rails.root.join('my', 'locales', '*.{rb,yml}').to_s]
-    # config.i18n.default_locale = :de
-    
-    # handle exceptions
-    #config.exceptions_app = self.routes
+    config.generators.system_tests = nil
+
+    # Render all exceptions through our own controller (keeps the app layout
+    # and returns the correct status code to proxies).
     config.exceptions_app = ->(env) { TestServer::ErrorsController.action(:show).call(env) }
 
-    # Precompile additional assets.
-    # application.js, application.css, and all non-JS/CSS in app/assets folder are already added.
-    # config.assets.precompile += %w( search.js )
-    config.assets.precompile << Proc.new { |path|
-      true if %w( .png  .gif .jpg .jpeg .svg .eot  .otf .svc .woff .ttf ).include? Pathname.new(path).extname
-    }
-
-    # logging
-    # config.logger = ActiveSupport::TaggedLogging.new(::Logger.new('log/error.log'))
-
-    # assets
-    config.assets.paths << Rails.root.join('vendor', 'assets', 'components')
-    config.assets.cache = Sprockets::Cache::FileStore.new('tmp/cache/sass')
-
-    # store for http caching
+    # HTTP caching store
     config.cache_store = :memory_store
 
+    # Compress responses when the client asks for it (proxy tests rely on it)
     config.middleware.use Rack::Deflater
-    # config.middleware.use Rack::CommonLogger, TestServer::AccessLogger.new('log/access.log')
 
-    ::Sass::Script::Number.precision = [10, ::Sass::Script::Number.precision].max
+    # DNS servers used by the DNS lookup pages
+    config.x.name_servers = ENV["TEST_SERVER_NAME_SERVERS"].to_s.split(/ /)
 
-    config.autoload_paths += %W(#{config.root}/lib)
-    config.autoload_paths += %W[#{config.root}/app/validators/]
+    config.action_mailer.default_url_options = AppConfig.action_mailer_default_url
+    config.secret_key_base = AppConfig.secret_key_base(root: File.expand_path("..", __dir__))
 
-    # DNS servers
-    config.x.name_servers = ENV['TEST_SERVER_NAME_SERVERS'].to_s.split(/ /)
+    # Active Storage: local disk service, location configurable for Docker volumes
+    config.active_storage.service = :local
+    config.active_storage.variant_processor = :disabled
 
-    # configuration
-    config.action_mailer.default_url_options = TestServer::Config.action_mailer_default_url
-    config.secret_key_base                   = TestServer::Config.rails_secret_key_base
-
-    # make booleans be integer
-    config.active_record.sqlite3.represent_boolean_as_integer = true
-
-    # Single logger for everything
+    # Single logger for everything, tagged per request
     logger = ActiveSupport::Logger.new($stdout)
-
-    # Separate logger required to add custom formatter
-    require_relative '../lib/custom_logger_formatter'
     logger.formatter = CustomLoggerFormatter.new
-
-    # Change it into tagged logger to add more information based on request
     config.logger = ActiveSupport::TaggedLogging.new(logger)
     config.log_tags = [:request_id, :remote_ip, :host]
-    config.log_level = ENV.fetch('LOG_LEVEL', 'debug')
-
-    # map activerecord logger to default rails logger
-    config.after_initialize do
-      ActiveRecord::Base.logger = Rails.logger
-      Rack::Timeout::Logger.logger = Rails.logger if defined?(Rack::Timeout)
-    end
+    config.log_level = ENV.fetch("LOG_LEVEL", "info")
   end
 end

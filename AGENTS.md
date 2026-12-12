@@ -28,34 +28,43 @@ port 3000). The default branch is `master`.
 
 ### Layout
 
-- `src/`: the Rails app (`app/`, `config/`, `db/` with migrations, schema and
-  seeds, `lib/test_server/`, `spec/` RSpec suite, `Gemfile`, `Rakefile`,
-  `Init` pre-seeding script).
-- `docker/latest/Dockerfile`: multi-stage image (Ruby 2.6 base, `envtpl`
-  generator); `docker/latest/root/` holds files copied into the image
-  (for example `etc/clamav/clamd.conf.tpl`).
-- `docker-compose.yml`: web + Postgres 11 + ClamAV on the external
+- `src/`: the Rails 8.1 / Ruby 4.0 app (`app/`, `config/`, `db/` with
+  migrations, schema and seeds, `lib/test_server/` Zeitwerk-autoloaded domain
+  code, `spec/` RSpec suite, `Gemfile`, `bin/docker-entrypoint`). Front end:
+  Hotwire (Turbo + Stimulus via importmap), Bootstrap 5 vendored under
+  `src/vendor/`, Dart Sass. Uploads use Active Storage.
+- `docker/latest/Dockerfile`: multi-stage image (`build`, `test` with
+  Chromium, final production stage); `docker/latest/root/` holds files
+  copied into the image (`etc/clamav/clamd.conf.tpl` rendered by envsubst,
+  `usr/local/bin/wait-for-it`).
+- `docker/dev/Dockerfile`: development toolbox used by `bin/docker/dev`.
+- `docker-compose.yml`: web + PostgreSQL 17 + ClamAV on the external
   `internal` network.
-- `bin/docker/{build,run,deploy,setup}`, `bin/run`, `bin/setup`: helper
-  scripts; all source `env.sh` (image tag, Dockerfile, network mode).
+- `bin/docker/{build,test,dev,run,deploy}`, `bin/run`, `bin/setup`,
+  `bin/test`: helper scripts; all source `env.sh` (image tag, Dockerfile,
+  network modes).
 
 ### Commands
 
+All Ruby commands run in Docker; the host needs no Ruby.
+
 ```sh
-make build                           # = bin/docker/build: docker build -f docker/latest/Dockerfile
-make run                             # = bin/docker/run: run the image on the internal network
-make deploy                          # = bin/docker/deploy: docker push the image tag
-make setup                           # = bin/setup: install libmagic/ClamAV dev packages
-bin/run [cmd]                        # run the image with SQLite in ./db
-docker-compose up --force-recreate --abort-on-container-exit --remove-orphans
-(cd src && bundle install)
-(cd src && bundle exec rake test)    # = bundle exec rspec (also src/bin/test)
-(cd src && bundle exec rspec spec/models)   # a single directory or file
+make build                                     # = bin/docker/build: production image
+make test                                      # = bin/docker/test: RSpec in the Dockerfile test stage
+make dev-setup                                 # dev toolbox image + bundle install
+bin/docker/dev bundle exec rspec               # full suite in the dev toolbox (RAILS_ENV=test)
+bin/docker/dev bundle exec rspec spec/requests # a single directory or file
+RAILS_ENV=development bin/docker/dev bin/rails zeitwerk:check
+DEV_PORT=3000 RAILS_ENV=development bin/docker/dev bin/dev   # dev server on :3000
+make run                                       # = bin/docker/run: image on the internal network
+bin/run [cmd]                                  # image standalone with SQLite in ./db
+docker compose up --force-recreate --abort-on-container-exit --remove-orphans
+make deploy                                    # = bin/docker/deploy: docker push (only on request)
 ```
 
-The top-level `bin/test` and `bin/deploy` are placeholders. The RSpec suite in
-`src/spec/` is the test suite; it needs a Ruby 2.6-compatible toolchain, so
-running it inside the image is often easier than on the host.
+`bin/deploy` is a placeholder. The suite enforces 85 % line coverage
+(SimpleCov); system specs need Chromium, which both the dev toolbox and the
+`test` stage provide.
 
 ### Safety
 
@@ -203,13 +212,13 @@ The human partner profile lives in `AGENTS.local.md` (gitignored, never committe
 
 You are working with an experienced engineer who maintains this Rails test
 server as a tool for testing HTTP proxies. They know shell, Docker and CLI
-tooling well; this Rails app and its Ruby 2.6 stack are legacy code they touch
+tooling well; this Rails app (Ruby 4.0 / Rails 8.1) is code they touch
 occasionally, so concrete Rails and Bundler details help.
 
 Give detailed answers with concrete examples and exact commands. For a change,
 name the file (`src/app/controllers/...`, `src/config/environments/production.rb`,
 `docker/latest/Dockerfile`), show the code, and the command that verifies it,
-for example `cd src && bundle exec rspec spec/requests` or `make build`.
+for example `bin/docker/dev bundle exec rspec spec/requests` or `make test`.
 
 Default session behaviors:
 

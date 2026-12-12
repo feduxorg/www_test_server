@@ -1,44 +1,41 @@
-class User < ActiveRecord::Base
-  # Include default devise modules. Others available are:
-  # :confirmable, :lockable, :timeoutable and :omniauthable
-  # devise :database_authenticatable, :registerable,
-  #        :recoverable, :rememberable, :trackable, :validatable, :timeoutable
-  # devise :database_authenticatable, :trackable, :timeoutable
-  devise :database_authenticatable, :trackable
-  belongs_to :role
+class User < ApplicationRecord
+  ANONYMOUS_EMAIL = "anonymous".freeze
 
-  has_many :file_downloads, class_name: 'TestServer::FileDownload'
+  devise :database_authenticatable, :trackable
+
+  belongs_to :role, optional: true
+  has_many :file_downloads, class_name: "TestServer::FileDownload", dependent: :nullify
+
+  validates :email, presence: true, uniqueness: { case_sensitive: false }
+  validates :password, presence: true, length: { within: Devise.password_length }, if: :password_required?
 
   before_create :set_default_role
-  scope :all_but_anonymous, ->{ User.where.not(email: 'anonymous') }
 
-  def role?(r)
-    role.name.to_sym == r.to_sym
+  scope :all_but_anonymous, -> { where.not(email: ANONYMOUS_EMAIL) }
+  scope :admins, -> { joins(:role).where(roles: { name: "admin" }) }
+
+  def self.anonymous
+    find_by(email: ANONYMOUS_EMAIL)
+  end
+
+  def role?(name)
+    role.present? && role.name.to_sym == name.to_sym
+  end
+
+  def anonymous?
+    email == ANONYMOUS_EMAIL
   end
 
   def toggle_approve
-    if approved?
-      self.approved = false
-    else
-      self.approved = true
-    end
-
+    self.approved = !approved?
   end
 
   def toggle_removable
-    if removable?
-      self.removable = false
-    else
-      self.removable = true
-    end
+    self.removable = !removable?
   end
 
-  def removable?
-    removable == true
-  end
-
-  def approved?
-    approved == true
+  def last_admin?
+    role?(:admin) && User.admins.count < 2
   end
 
   def active_for_authentication?
@@ -46,16 +43,16 @@ class User < ActiveRecord::Base
   end
 
   def inactive_message
-    if !approved? 
-      :not_approved 
-    else
-      super # Use whatever other message 
-    end
+    approved? ? super : :not_approved
   end
 
   private
 
+  def password_required?
+    new_record? || password.present?
+  end
+
   def set_default_role
-    self.role ||= Role.find_by_name('user')
+    self.role ||= Role.find_by(name: "user")
   end
 end

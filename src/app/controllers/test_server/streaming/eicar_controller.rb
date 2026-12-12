@@ -1,38 +1,17 @@
-require 'test_server/permitted_params/streaming_parameter_sanitizer'
-
 module TestServer
   module Streaming
-    class EicarController < ApplicationController
-      include ActionController::Live
-
+    # Streams the EICAR signature character by character (`count` times), so
+    # a virus scanning proxy has to reassemble the body to detect it.
+    class EicarController < BaseController
       def show
-        streaming_params[:count].to_i.times do |n|
-          generate_eicar.each do |c|
-            response.stream.write(
-              encode(streaming_params) { c }
-            )
-
-            sleep(streaming_params[:wait].to_f / 1_000.0)
+        stream do
+          count.times do
+            generate_eicar.each do |char|
+              write_chunk { char }
+              pause
+            end
           end
         end
-
-        response.stream.close
-      end
-
-      private
-
-      def parameter_sanitizer
-        TestServer::PermittedParams::StreamingParameterSanitizer.new
-      end
-
-      def streaming_params
-        parameter_sanitizer.use(
-          params,
-          'wait'   => 1_000,
-          'count'  => 1,
-          'base64' => false,
-          'gzip'   => false,
-        )
       end
     end
   end

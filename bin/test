@@ -1,3 +1,3 @@
-#!/usr/bin/env sh
-
-echo Define test runner in $0
+#!/usr/bin/env bash
+# Run the RSpec suite in the test stage of the production Dockerfile.
+exec "$(dirname "$0")/docker/test" "$@"

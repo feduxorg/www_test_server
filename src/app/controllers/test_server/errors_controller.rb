@@ -1,41 +1,43 @@
-require 'test_server/server_error'
-
 module TestServer
+  # Exceptions app (config.exceptions_app): renders every error inside the
+  # normal layout with the correct HTTP status code.
   class ErrorsController < ApplicationController
-    add_breadcrumb I18n.t('views.root.link'), :root_path
+    skip_before_action :verify_authenticity_token
+
+    add_breadcrumb I18n.t("views.root.link"), :root_path
 
     def show
+      @status = wrapper.status_code
       @details = details
 
-      render status: status_code
+      respond_to do |format|
+        format.html { render status: @status }
+        format.any { head @status }
+      end
     end
 
     private
 
-    def server_response
-      ActionDispatch::ExceptionWrapper.rescue_responses[server_error.class.name]
+    def exception
+      request.env["action_dispatch.exception"]
     end
 
-    def status_code
-      ActionDispatch::ExceptionWrapper.new(request.env, server_error).status_code
-    end
-
-    def server_error
-      TestServer::ServerError.new(request.env['action_dispatch.exception'])
+    def wrapper
+      @wrapper ||= ActionDispatch::ExceptionWrapper.new(request.env["action_dispatch.backtrace_cleaner"], exception)
     end
 
     def details
-      @details ||= {}.tap do |h|
-        I18n.with_options scope: [:exception, :show, server_response], exception_name: server_error.class_name, exception_message: server_error.message do |i18n|
-          h[:title]     = i18n.t "#{server_error.name}.title", default: i18n.t(:title, default: server_error.class_name)
-          h[:description] = i18n.t "#{server_error.name}.description", default: i18n.t(:description, default: server_error.message)
-        end
+      error = ServerError.new(exception)
+      rescue_response = ActionDispatch::ExceptionWrapper.rescue_responses.fetch(error.class_name, :internal_server_error)
+      default_title = Rack::Utils::HTTP_STATUS_CODES.fetch(@status, error.class_name)
+
+      I18n.with_options(scope: [:exception, :show, rescue_response],
+                        exception_name: error.class_name, exception_message: error.message) do |i18n|
+        {
+          title: i18n.t("#{error.name}.title", default: i18n.t(:title, default: default_title)),
+          description: i18n.t("#{error.name}.description", default: i18n.t(:description, default: error.message))
+        }
       end
     end
-    helper_method :details
-
-    # def error_params
-    #   params.permit(:exception)
-    # end
   end
 end

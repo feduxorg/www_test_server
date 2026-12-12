@@ -1,17 +1,11 @@
-# encoding: utf-8
+require "digest"
+
 module TestServer
   class Sha256Calculator < ChecksumCalculator
     private
 
-    attr_reader :engine
-
     def compute_checksum(file)
-      Checksum.new(
-        algorithm: :sha256,
-        prefix: 'SHA256',
-        engine: Digest::SHA256,
-        data: File.read(file.path),
-      )
+      Checksum.new(algorithm: :sha256, prefix: "SHA256", engine: Digest::SHA256, data: File.binread(file.path))
     end
   end
 end

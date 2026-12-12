@@ -1,2 +1,0 @@
-module TestServer::FileDownloaderHelper
-end

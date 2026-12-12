@@ -1,4 +1,3 @@
-# encoding: utf-8
 module TestServer
   class FileUpload
     include ActiveModel::Validations

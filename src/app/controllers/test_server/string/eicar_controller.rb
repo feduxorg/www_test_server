@@ -1,25 +1,9 @@
-require 'test_server/permitted_params/string_parameter_sanitizer'
-
 module TestServer
   module String
-    class EicarController < ApplicationController
+    # The EICAR anti-virus test signature - virus scanning proxies should block it.
+    class EicarController < BaseController
       def show
-        render plain: encode(string_params) { generate_eicar.join }
-      end
-
-      private
-
-      def parameter_sanitizer
-        TestServer::PermittedParams::StringParameterSanitizer.new
-      end
-
-      def string_params
-        parameter_sanitizer.use(
-          params,
-          'count'  => 1,
-          'base64' => false,
-          'gzip'   => false,
-        )
+        render_encoded { generate_eicar.join }
       end
     end
   end

@@ -1,0 +1,8 @@
+-# locals: title (String), links (Array of [label, path])
+%li.ts-dropdown.nav-item.dropdown
+  %a.ts-dropdown-toggle.nav-link.dropdown-toggle{ href: '#', role: 'button', 'data-bs-toggle': 'dropdown', 'aria-expanded': 'false' }
+    = title
+  %ul.ts-dropdown-menu.dropdown-menu
+    - links.each do |label, path|
+      %li.ts-dropdown-item
+        = link_to label, path, class: 'dropdown-item'

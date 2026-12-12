@@ -1,13 +1,13 @@
 = form_for @file_download, html: { multipart: true, id: :form, class: :'ts-form' } do |form|
   %label{ for: :file}
     = t('views.file_downloads.show.fields.file')
-  = form.attachment_field :file
+  = form.file_field :file, class: 'ts-field-file'
   .ts-form-group
     %label{ for: :label}
       = t('views.file_downloads.show.fields.label')
     = form.text_field :label, class: 'ts-field-label'
   = form.submit t('views.application.buttons.upload'), id: :upload, class: 'ts-button-upload', name: :upload
-  %a#reset.ts-button-reset{href: '#', name: 'reset'}
+  %button#reset.ts-button-reset{ type: 'reset' }
     = t('views.application.buttons.reset')
   = link_to t('views.application.buttons.cancel'), test_server_file_downloads_path, class: 'ts-button-cancel', name: 'cancel'
   %span.ts-inline#request-spinner

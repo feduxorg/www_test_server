@@ -1,4 +1,3 @@
-# encoding: utf-8
 module TestServer
   module WebHelper
     def generate_string(count, string = "Plain Data\n")

@@ -1,34 +1,15 @@
-#!/usr/bin/env sh
+#!/usr/bin/env bash
+# Developer setup. Ruby is not needed on the host - everything runs in Docker:
+#   - bin/docker/dev: development toolbox image (Ruby 4, gems in a volume)
+#   - make build / make test: production image and its test stage
+set -euo pipefail
 
-source ./env.sh
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
 
-source /etc/os-release
-OS=$(echo $NAME | tr '[A-Z]' '[a-z]')
-VER=$VERSION_ID
+command -v docker >/dev/null || { echo "docker is required" >&2; exit 1; }
 
-if type sudo >/dev/null 2>&1; then
-  SUDO=sudo
-else
-  SUDO=
-fi
-
-case "$OS" in
-  fedora*)
-    $SUDO dnf install -y file-devel clamav clamd
-    ;;
-  centos*)
-    $SUDO yum install -y file-devel clamav clamd
-    ;;
-  debian*)
-    $SUDO apt-get install libmagic-dev
-    ;;
-  alpine*)
-    $SUDO apk update
-    $SUDO apk add file-dev
-    ;;
-  "arch linux"*)
-    $SUDO pacman -S file
-    ;;
-  *)
-    echo "Your os $OS is not supported yet" ;;
-esac
+docker network inspect internal >/dev/null 2>&1 || docker network create internal
+REBUILD=1 bin/docker/dev bundle install
+bin/docker/dev bin/rails db:prepare
+echo "Done. Run the suite with: bin/docker/dev bundle exec rspec"

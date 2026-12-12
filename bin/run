@@ -1,11 +1,18 @@
 #!/usr/bin/env bash
+# Run the production image standalone with SQLite + uploads in ./db.
+#   bin/run                 # rails server on http://localhost:3000
+#   bin/run bash            # shell in the container
+set -euo pipefail
 
-set -e
+[ "${CI_DEBUG_TRACE:-false}" = "true" ] && set -x
 
-if [ "${CI_DEBUG_TRACE}" == "true" ]; then
-  set -x
-  env
-fi
-
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
+# shellcheck source=SCRIPTDIR/../env.sh
 source ./env.sh
-docker run --name ${CI_PROJECT_NAME}-1 --rm -it -e DATABASE_URL=sqlite3:/db/production.sqlite3 -v $PWD/db:/db ${DOCKER_CURRENT_IMAGE_TAG} $*
+
+mkdir -p "$ROOT/db"
+docker run --name "${CI_PROJECT_NAME}-1" --rm -it -p 3000:3000 \
+  -e DATABASE_URL=sqlite3:/db/production.sqlite3 \
+  -v "$ROOT/db:/db" \
+  "${DOCKER_CURRENT_IMAGE_TAG}" "$@"

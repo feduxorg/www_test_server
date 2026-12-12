@@ -1,5 +1,4 @@
+# Domain namespace for all proxy test features (models, controllers, lib).
 module TestServer
-  def self.table_name_prefix
-    'test_server_'
-  end
+  VERSION = "1.0.0"
 end

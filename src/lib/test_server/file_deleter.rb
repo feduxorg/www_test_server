@@ -1,20 +1,12 @@
-# encoding: utf-8
-require 'logger'
+require "fileutils"
 
 module TestServer
+  # Removes the uploaded temp file once all other operations ran.
   class FileDeleter
-    def initialize
-      @logger = if defined? Rails
-                  Rails.logger
-                else
-                  Logger.new($stderr)
-                end
-    end
-
     def use(file)
       FileUtils.rm(file.path)
-    rescue StandardError => err
-      @logger.error "#{err.class}: #{err.message}"
+    rescue StandardError => e
+      Rails.logger.error "#{e.class}: #{e.message}"
     end
   end
 end

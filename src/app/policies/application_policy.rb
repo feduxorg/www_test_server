@@ -1,3 +1,7 @@
+# Base policy: deny everything, plus role helpers shared by all policies.
+#
+# Roles: admin (everything), user (test features + file management),
+# guest / not signed in (public test pages and downloads only).
 class ApplicationPolicy
   attr_reader :user, :record
 
@@ -6,48 +10,18 @@ class ApplicationPolicy
     @record = record
   end
 
-  def index?
-    false
-  end
+  def index? = false
+  def show? = false
+  def create? = false
+  def new? = create?
+  def update? = false
+  def edit? = update?
+  def destroy? = false
 
-  def show?
-    scope.where(:id => record.id).exists?
-  end
+  private
 
-  def create?
-    false
-  end
-
-  def new?
-    create?
-  end
-
-  def update?
-    false
-  end
-
-  def edit?
-    update?
-  end
-
-  def destroy?
-    false
-  end
-
-  def scope
-    Pundit.policy_scope!(user, record.class)
-  end
-
-  class Scope
-    attr_reader :user, :scope
-
-    def initialize(user, scope)
-      @user = user
-      @scope = scope
-    end
-
-    def resolve
-      scope
-    end
-  end
+  def admin? = user.present? && user.role?(:admin)
+  def member? = user.present? && user.role?(:user)
+  def signed_in_member? = admin? || member?
+  def guest? = user.blank?
 end

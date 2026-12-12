@@ -1,95 +1,54 @@
-# encoding: utf-8
-require 'timeout'
-require 'ostruct'
+require "open3"
 
 module TestServer
+  # Runs an external command with a timeout and captures its output.
+  #
+  # Output is drained by reader threads while the process runs, so commands
+  # producing more than a pipe buffer of output cannot dead-lock.
   class CommandRunner
+    # Exit status reported when the command was killed due to the timeout.
+    TIMEOUT_STATUS = 99
+    # Exit status reported when the command could not be started.
+    NOT_FOUND_STATUS = 127
 
-    private
+    Result = Data.define(:status, :stdout, :stderr) do
+      def timed_out? = status == TIMEOUT_STATUS
+      def success? = status.zero?
+    end
 
     attr_reader :timeout
-
-    public
 
     def initialize(timeout:)
       @timeout = timeout
     end
 
+    # @param command [Array<String>, String] argv array (preferred, no shell) or shell string
+    # @return [Result] stdout/stderr as arrays of lines
     def run(command)
-      # stdout, stderr pipes
-      rout, wout = IO.pipe
-      rerr, werr = IO.pipe
+      Open3.popen3(*Array(command)) do |stdin, out, err, waiter|
+        stdin.close
+        out_reader = Thread.new { out.readlines }
+        err_reader = Thread.new { err.readlines }
 
-      result = OpenStruct.new
+        status = if waiter.join(timeout)
+                   waiter.value.exitstatus
+                 else
+                   kill(waiter.pid)
+                   waiter.join
+                   TIMEOUT_STATUS
+                 end
 
-      begin
-        result.pid = Process.spawn(command, :out => wout, :err => werr)
-        _, status = Timeout::timeout(timeout) { Process.wait2(result.pid) }
-
-        result.status = status.exitstatus
-      rescue Timeout::Error
-        Process.kill 'KILL', result.pid
-        result.status = 99
+        Result.new(status: status, stdout: out_reader.value, stderr: err_reader.value)
       end
-
-      # close write ends so we could read them
-      wout.close
-      werr.close
-
-      result.stdout = rout.readlines
-      result.stderr = rerr.readlines
-
-      # dispose the read ends of the pipes
-      rout.close
-      rerr.close
-
-      result
-    end
-  end
-end
-
-module TestServer
-  module RunCommand
-    def run_command(command, timeout: 5)
-      runner = CommandRunner.new(timeout: timeout)
-      runner.run(command)
+    rescue Errno::ENOENT, Errno::EACCES => e
+      Result.new(status: NOT_FOUND_STATUS, stdout: [], stderr: [e.message])
     end
 
-    def which(cmd, options = {})
-      options = {
-        paths:                         ENV['PATH'].split(File::PATH_SEPARATOR),
-        pathexts:                      ENV['PATHEXT'].to_s.split(/;/),
-        raise_error_on_not_executable: false,
-        raise_error_on_not_found:      false
-      }.merge options
+    private
 
-      cmd = Pathname.new(cmd)
-
-      paths                         = options[:paths]
-      pathexts                      = options[:pathexts]
-      raise_error_on_not_executable = options[:raise_error_on_not_executable]
-      raise_error_on_not_found      = options[:raise_error_on_not_found]
-
-      raise "Command not found" if cmd.to_s.empty?
-      return nil if cmd.to_s.empty?
-
-      if cmd.absolute?
-        return cmd.to_s if cmd.executable?
-        raise "Command not found" if raise_error_on_not_found && !cmd.exist?
-        fail "Command not executable" if raise_error_on_not_executable && !cmd.executable?
-        return nil
-      end
-
-      pathexts = [''] if pathexts.blank?
-
-      Array(paths).each do |path|
-        Array(pathexts).each do |ext|
-          file = Pathname.new(File.join(path, "#{cmd}#{ext}"))
-          return file.to_s if file.executable?
-          raise "Command not executable" if raise_error_on_not_executable && !cmd.executable?
-        end
-      end
-      raise "Command not found" if raise_error_on_not_found
+    def kill(pid)
+      Process.kill("KILL", pid)
+    rescue Errno::ESRCH
       nil
     end
   end

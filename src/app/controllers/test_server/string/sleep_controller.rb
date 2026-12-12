@@ -1,25 +1,22 @@
-require 'test_server/permitted_params/string_parameter_sanitizer'
-
 module TestServer
   module String
-    class SleepController < ApplicationController
+    # Waits `wait` milliseconds (default 1000, max 300000) before answering
+    # with plain data - for testing proxy timeouts with long running requests.
+    # Milliseconds match the `wait` parameter of the streaming endpoints.
+    class SleepController < BaseController
+      DEFAULT_WAIT_MS = 1_000
+      MAX_WAIT_MS = 300_000
+
       def show
-        render plain: encode(string_params) { generate_random_string(string_params[:count]) }
+        Kernel.sleep(wait_seconds)
+
+        render_encoded { generate_string(string_params[:count]) }
       end
 
       private
 
-      def parameter_sanitizer
-        TestServer::PermittedParams::StringParameterSanitizer.new
-      end
-
-      def string_params
-        parameter_sanitizer.use(
-          params,
-          'count'  => 1,
-          'base64' => false,
-          'gzip'   => false,
-        )
+      def wait_seconds
+        string_params.fetch(:wait, DEFAULT_WAIT_MS).to_f.clamp(0, MAX_WAIT_MS) / 1_000.0
       end
     end
   end
