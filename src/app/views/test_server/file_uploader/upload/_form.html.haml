@@ -3,10 +3,9 @@
 
 = form_for @file_upload, url: { action: :create }, html: { multipart: true, id: :form, class: :'ts-form' } do |form|
   .ts-form-group
-    = form.hidden_field :uploaded_file
     %label{ for: :uploaded_file}
       = t('views.file_uploader.upload.fields.file')
-    = form.file_field :uploaded_file, html: { class: 'ts-field-file' }
+    = form.file_field :uploaded_file, class: 'ts-field-file'
     .ts-form-group-checkbox
       = form.check_box :virus_scan
       %label{ for: :virus_scan }

@@ -1,7 +1,7 @@
 = form_for @file_download, html: { multipart: true, id: :form, class: :'ts-form' } do |form|
   %label{ for: :file}
     = t('views.file_downloads.show.fields.file')
-  = form.attachment_field :file
+  = form.file_field :file, class: 'ts-field-file'
   .ts-form-group
     %label{ for: :label}
       = t('views.file_downloads.show.fields.label')

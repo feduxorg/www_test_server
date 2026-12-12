@@ -5,7 +5,7 @@ class TestServer::Reflectors::RequestBodyController < ApplicationController
   add_breadcrumb I18n.t('views.reflectors.link'), :test_server_reflectors_path
 
   def create
-    render body: request.body.read
+    render body: request.raw_post
   end
 
   def show; end

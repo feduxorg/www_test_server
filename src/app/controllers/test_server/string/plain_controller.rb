@@ -1,24 +1,9 @@
-
 module TestServer
   module String
-    class PlainController < ApplicationController
+    # "Plain Data\n" repeated `count` times.
+    class PlainController < BaseController
       def show
-        render plain: encode(string_params) { generate_string(string_params[:count]) }
-      end
-
-      private
-
-      def parameter_sanitizer
-        TestServer::PermittedParams::StringParameterSanitizer.new
-      end
-
-      def string_params
-        parameter_sanitizer.use(
-          params,
-          'count'  => 1,
-          'base64' => false,
-          'gzip'   => false,
-        )
+        render_encoded { generate_string(string_params[:count]) }
       end
     end
   end

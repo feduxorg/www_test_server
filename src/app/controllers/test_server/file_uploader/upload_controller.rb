@@ -2,7 +2,6 @@
 module TestServer
   module FileUploader
     class UploadController < ApplicationController
-      include ERB::Util
 
       add_breadcrumb I18n.t('views.root.link'), :root_path
       add_breadcrumb I18n.t('views.file_uploader.link'), :test_server_file_uploader_path
@@ -34,7 +33,7 @@ module TestServer
           d.use @file_upload.uploaded_file
         end
 
-        add_breadcrumb I18n.t('views.file_uploader.result.link', file: html_escape(@file_upload.uploaded_file.name))
+        add_breadcrumb I18n.t('views.file_uploader.result.link', file: @file_upload.uploaded_file.name)
       end
 
       def new

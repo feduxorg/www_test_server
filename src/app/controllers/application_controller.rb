@@ -1,35 +1,33 @@
-require 'resolv'
+require "resolv"
 
 class ApplicationController < ActionController::Base
-  layout 'application'
-
   include Pundit::Authorization
-
   include TestServer::WebHelper
 
-  # Prevent CSRF attacks by raising an exception.
-  # For APIs, you may want to use :null_session instead.
-  protect_from_forgery with: :exception
+  layout "application"
 
+  # Every response gets explicit caching headers (see WebHelper#configure_caching):
+  # `no-cache` by default, `max-age=N, public, must-revalidate` with ?expires=N.
   before_action :configure_caching
 
   rescue_from Pundit::NotAuthorizedError, with: :user_not_authorized
 
+  helper_method :parameter_sanitizer, :login_via_ssl?
+
   private
 
   def login_via_ssl?
-    ENV["LOGIN_VIA_SSL"] == "true" || ENV["LOGIN_VIA_SSL"] == "1"
+    %w[true 1].include?(ENV["LOGIN_VIA_SSL"])
   end
 
   def user_not_authorized
     flash[:alert] = "You are not authorized to perform this action."
 
-    if request.url == request.referrer
-      redirect_to root_path
-      return
+    if request.referrer.blank? || request.referrer == request.url
+      redirect_to root_path, status: :see_other
+    else
+      redirect_to request.referrer, status: :see_other
     end
-
-    redirect_to(request.referrer || root_path)
   end
 
   def parameter_sanitizer
@@ -37,13 +35,7 @@ class ApplicationController < ActionController::Base
   end
 
   def dns_resolver
-    if Rails.configuration.x.name_servers.blank?
-      Resolv
-    else
-      Resolv::DNS.new(nameserver: Rails.configuration.x.name_servers)
-    end
+    name_servers = Rails.configuration.x.name_servers
+    name_servers.blank? ? Resolv : Resolv::DNS.new(nameserver: name_servers)
   end
-
-  helper_method :parameter_sanitizer
-  helper_method :login_via_ssl?
 end

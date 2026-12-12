@@ -33,11 +33,11 @@
           = link_to t('views.application.buttons.show'), user, class: 'ts-button-show-slim'
           = link_to t('views.application.buttons.edit'), edit_user_path(user), class: 'ts-button-edit-slim'
           - if user.approved?
-            = link_to t('views.application.buttons.toggle_unapprove'), toggle_approve_user_path(user), class: 'ts-button-toggle-unapprove-slim'
+            = link_to t('views.application.buttons.toggle_unapprove'), toggle_approve_user_path(user), data: { turbo_method: :patch }, class: 'ts-button-toggle-unapprove-slim'
           - else
-            = link_to t('views.application.buttons.toggle_approve'), toggle_approve_user_path(user), class: 'ts-button-toggle-approve-slim'
+            = link_to t('views.application.buttons.toggle_approve'), toggle_approve_user_path(user), data: { turbo_method: :patch }, class: 'ts-button-toggle-approve-slim'
           - if user.removable?
-            = link_to t('views.application.buttons.toggle_removable'), toggle_removable_user_path(user), class: 'ts-button-toggle-removable-slim'
+            = link_to t('views.application.buttons.toggle_removable'), toggle_removable_user_path(user), data: { turbo_method: :patch }, class: 'ts-button-toggle-removable-slim'
           - else
-            = link_to t('views.application.buttons.toggle_unremovable'), toggle_removable_user_path(user), class: 'ts-button-toggle-unremovable-slim'
-          = link_to t('views.application.buttons.destroy'), user, :method => :delete, :data => { :confirm => 'Are you sure?' }, class: 'ts-button-destroy-slim'
+            = link_to t('views.application.buttons.toggle_unremovable'), toggle_removable_user_path(user), data: { turbo_method: :patch }, class: 'ts-button-toggle-unremovable-slim'
+          = link_to t('views.application.buttons.destroy'), user, data: { turbo_method: :delete, turbo_confirm: 'Are you sure?' }, class: 'ts-button-destroy-slim'

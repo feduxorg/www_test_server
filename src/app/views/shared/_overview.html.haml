@@ -13,5 +13,4 @@
           %br
           %span.ts-dashboard-known_params
             - unless parameter_sanitizer.allowed_parameters.blank?
-              = surround '(', ')' do
-                = parameter_sanitizer.allowed_parameters.join(', ')
+              = "(#{parameter_sanitizer.allowed_parameters.join(', ')})"

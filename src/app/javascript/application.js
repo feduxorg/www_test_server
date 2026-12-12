@@ -1,3 +1,4 @@
-// Configure your import map in config/importmap.rb. Read more: https://github.com/rails/importmap-rails
+// Entry point, loaded via importmap (config/importmap.rb).
 import "@hotwired/turbo-rails"
+import "bootstrap"
 import "controllers"

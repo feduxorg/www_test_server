@@ -51,6 +51,6 @@
           - if policy(TestServer::FileDownload).edit?
             = link_to t('views.application.buttons.edit'), edit_test_server_file_download_path(file), class: 'ts-button-edit-slim'
           - if policy(TestServer::FileDownload).show?
-            = link_to t('views.application.buttons.download'), attachment_url(file, :file), download: file.name, class: 'ts-button-download-slim'
+            = link_to t('views.application.buttons.download'), rails_blob_path(file.file, disposition: :attachment), data: { turbo: false }, class: 'ts-button-download-slim'
           - if policy(TestServer::FileDownload).destroy?
-            = link_to t('views.application.buttons.destroy'), file, :method => :delete, :data => { :confirm => 'Are you sure?' }, class: 'ts-button-destroy-slim'
+            = link_to t('views.application.buttons.destroy'), file, data: { turbo_method: :delete, turbo_confirm: 'Are you sure?' }, class: 'ts-button-destroy-slim'
