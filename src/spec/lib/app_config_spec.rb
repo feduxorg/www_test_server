@@ -30,6 +30,15 @@ RSpec.describe AppConfig do
       end
     end
 
+    it "persists nothing during image builds (SECRET_KEY_BASE_DUMMY)" do
+      Dir.mktmpdir do |dir|
+        env = { "STORAGE_PATH" => dir, "SECRET_KEY_BASE_DUMMY" => "1" }
+
+        expect(described_class.secret_key_base(root: "/x", env: env).size).to eq 128
+        expect(Dir.children(dir)).to be_empty
+      end
+    end
+
     it "falls back to a random key when the storage is not writable" do
       key = described_class.secret_key_base(root: "/proc/does-not-exist", env: {})
 

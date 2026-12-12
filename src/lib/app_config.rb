@@ -22,6 +22,8 @@ module AppConfig
     def secret_key_base(root:, env: ENV)
       key = env["SECRET_KEY_BASE"].presence || env["RAILS_SECRET_KEY_BASE"].presence
       return key if key
+      # Image builds (assets:precompile) must not bake a key into the image.
+      return SecureRandom.hex(64) if env["SECRET_KEY_BASE_DUMMY"].present?
 
       dir = env["STORAGE_PATH"].presence || File.join(root.to_s, "storage")
       file = File.join(dir, "secret_key_base")

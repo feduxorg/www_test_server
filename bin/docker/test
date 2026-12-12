@@ -16,4 +16,4 @@ source ./env.sh
 TEST_IMAGE="${DOCKER_TEST_IMAGE:-${CI_PROJECT_PATH}:test}"
 
 docker build --network "${CI_BUILD_NETWORK_MODE}" --file "${CI_DOCKER_FILE}" --target test -t "${TEST_IMAGE}" "${CI_WORK_DIR}"
-docker run --rm "${TEST_IMAGE}" sh -c 'bin/rails db:prepare >/dev/null && bundle exec rspec "$@"' rspec "$@"
+docker run --rm "${TEST_IMAGE}" sh -c 'bin/rails db:schema:load >/dev/null && bundle exec rspec "$@"' rspec "$@"

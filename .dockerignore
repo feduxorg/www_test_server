@@ -1,2 +1,19 @@
+# Build context is the repository root; only src/ and docker/ are needed.
+# Keep local databases, uploads, secrets and caches out of every image.
+.git
+.claude
+.worktrees
+.tmp
+db/
+docs/
+src/storage/*
+!src/storage/.keep
+src/log/*
+src/tmp/*
+src/coverage/
+src/public/assets/
+src/app/assets/builds/*
+!src/app/assets/builds/.keep
+**/.DS_Store
 tmp/
 log/
