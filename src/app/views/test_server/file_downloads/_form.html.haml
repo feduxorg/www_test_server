@@ -7,7 +7,7 @@
       = t('views.file_downloads.show.fields.label')
     = form.text_field :label, class: 'ts-field-label'
   = form.submit t('views.application.buttons.upload'), id: :upload, class: 'ts-button-upload', name: :upload
-  %a#reset.ts-button-reset{href: '#', name: 'reset'}
+  %button#reset.ts-button-reset{ type: 'reset' }
     = t('views.application.buttons.reset')
   = link_to t('views.application.buttons.cancel'), test_server_file_downloads_path, class: 'ts-button-cancel', name: 'cancel'
   %span.ts-inline#request-spinner

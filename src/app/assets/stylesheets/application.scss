@@ -128,7 +128,6 @@ a:focus {
   margin-top: 20px;
   margin-left: 20px;
   width: 50%;
-  display: none;
 }
 
 .ts-text-centered {
@@ -145,6 +144,12 @@ a:focus {
 #request-spinner {
   margin: 20px;
   display: none;
+}
+
+// Turbo marks a submitting form with aria-busy; the generator toggles .is-active.
+form[aria-busy="true"] #request-spinner,
+#request-spinner.is-active {
+  display: inline;
 }
 
 .ts-inline {

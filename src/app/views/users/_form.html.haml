@@ -9,6 +9,6 @@
     = form.label :role
     = form.collection_select :role_id, Role.all, :id, :name
   = form.submit t('views.application.buttons.save'), id: :save, class: 'ts-button-upload', name: :save
-  %a#reset.ts-button-reset{href: '#', name: 'reset'}
+  %button#reset.ts-button-reset{ type: 'reset' }
     = t('views.application.buttons.reset')
   = link_to t('views.application.buttons.cancel'), users_path, class: 'ts-button-cancel', name: 'cancel'
