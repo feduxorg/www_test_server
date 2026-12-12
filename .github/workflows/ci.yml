@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # RSpec suite in the `test` stage of docker/latest/Dockerfile
+      - name: test
+        run: make test
+
+      # Production image; not pushed (`make deploy` stays a manual step)
+      - name: build image
+        run: make build
