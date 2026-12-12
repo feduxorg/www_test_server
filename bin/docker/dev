@@ -22,11 +22,17 @@ fi
 TTY_FLAGS=()
 [ -t 0 ] && [ -t 1 ] && TTY_FLAGS=(-it)
 
+# Publish a port only on request, so a test run next to a running dev
+# server does not collide: DEV_PORT=3000 bin/docker/dev bin/dev
+PORT_FLAGS=()
+[ -n "${DEV_PORT:-}" ] && PORT_FLAGS=(-p "${DEV_PORT}:3000")
+
 exec docker run --rm "${TTY_FLAGS[@]}" \
   -v "$ROOT/src:/srv/app" \
   -v www_test_server_bundle:/usr/local/bundle \
   -e RAILS_ENV="${RAILS_ENV:-test}" \
   -e HOME=/tmp \
-  -p "${DEV_PORT:-3000}:3000" \
+  -e COVERAGE -e COVERAGE_MINIMUM \
+  "${PORT_FLAGS[@]}" \
   -w /srv/app \
   "$IMAGE" "$@"

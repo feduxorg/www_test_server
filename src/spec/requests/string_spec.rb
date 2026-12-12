@@ -56,20 +56,20 @@ RSpec.describe "/test_server/string/*" do
   end
 
   describe "GET /test_server/string/sleep" do
-    it "answers with plain data after waiting `wait` seconds" do
+    it "answers with plain data after waiting `wait` milliseconds" do
       allow(Kernel).to receive(:sleep)
 
-      get "/test_server/string/sleep", params: { wait: 2, count: 2 }
+      get "/test_server/string/sleep", params: { wait: 2_500, count: 2 }
 
-      expect(Kernel).to have_received(:sleep).with(2.0)
+      expect(Kernel).to have_received(:sleep).with(2.5)
       expect(response.body).to eq "Plain Data\n" * 2
     end
 
-    it "waits one second by default and caps the wait" do
+    it "waits 1000 ms by default and caps the wait at 300 s" do
       allow(Kernel).to receive(:sleep)
 
       get "/test_server/string/sleep"
-      get "/test_server/string/sleep", params: { wait: 100_000 }
+      get "/test_server/string/sleep", params: { wait: 900_000 }
 
       expect(Kernel).to have_received(:sleep).with(1.0).ordered
       expect(Kernel).to have_received(:sleep).with(300.0).ordered

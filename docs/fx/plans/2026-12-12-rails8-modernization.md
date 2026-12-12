@@ -37,6 +37,7 @@ bin/docker/dev <cmd>   # runs <cmd> in the test image with ./src mounted at /srv
 ## Foundation
 
 ### Task 1: Rails 8.1 skeleton + dev/test container
+- Commit: a4ea721b40d9e38281a2bb13baa1bca8c39614d3
 
 **Files:**
 - Create: `docker/latest/Dockerfile` (stages `base`, `build`, `test`, runtime), `bin/docker/dev`, `bin/docker/test`
@@ -44,53 +45,58 @@ bin/docker/dev <cmd>   # runs <cmd> in the test image with ./src mounted at /srv
 - Delete: `src/bower.json`, `src/vendor/assets/components`, `src/config/secrets.yml`, `src/config/spring.rb`, `src/README.rdoc`, `src/Procfile`, `src/bin/{spring,memcached,logrotate,puma,clamd,freshclam,update}`
 - Modify: `Makefile` (add `test`)
 
-- [ ] Step 1: `docker run --rm -v $PWD/scratch:/w -w /w ruby:4.0 sh -c "gem install rails -v 8.1.4.1 && rails new test_server --skip-git --skip-docker --skip-kamal --skip-thruster --skip-solid --skip-action-mailbox --skip-action-text --skip-action-cable --skip-jbuilder --skip-test --skip-system-test --skip-ci --skip-rubocop --skip-brakeman --css=sass -d sqlite3"`.
-- [ ] Step 2: Copy skeleton `config/`, `bin/`, `Gemfile` into `src/`, keep `app/`, `lib/`, `db/seeds.rb`, `config/locales/*`, `config/routes.rb` from old app. Module name `TestServer` → application module renamed `TestServerApp` (avoid clash with domain namespace `TestServer`).
-- [ ] Step 3: Gemfile adds: devise, pundit, haml-rails, breadcrumbs_on_rails, whois, whois-parser, kramdown, addressable, rack-cors, dotenv-rails, pg, bootstrap SCSS vendored; test: rspec-rails, capybara, cuprite, simplecov, rails-controller-testing.
-- [ ] Step 4: `bin/docker/dev bundle lock` → Gemfile.lock generated; `bin/docker/dev bin/rails about` prints Rails 8.1.4.1 / Ruby 4.0.10.
-- [ ] Step 5: Commit.
+- [x] Step 1: `docker run --rm -v $PWD/scratch:/w -w /w ruby:4.0 sh -c "gem install rails -v 8.1.4.1 && rails new test_server --skip-git --skip-docker --skip-kamal --skip-thruster --skip-solid --skip-action-mailbox --skip-action-text --skip-action-cable --skip-jbuilder --skip-test --skip-system-test --skip-ci --skip-rubocop --skip-brakeman --css=sass -d sqlite3"`.
+- [x] Step 2: Copy skeleton `config/`, `bin/`, `Gemfile` into `src/`, keep `app/`, `lib/`, `db/seeds.rb`, `config/locales/*`, `config/routes.rb` from old app. Module name `TestServer` → application module renamed `TestServerApp` (implemented as `WwwTestServer`) (avoid clash with domain namespace `TestServer`).
+- [x] Step 3: Gemfile adds: devise, pundit, haml-rails, breadcrumbs_on_rails, whois, whois-parser, kramdown, addressable, rack-cors, dotenv-rails, pg, bootstrap SCSS vendored; test: rspec-rails, capybara, cuprite, simplecov, rails-controller-testing.
+- [x] Step 4: `bin/docker/dev bundle lock` → Gemfile.lock generated; `bin/docker/dev bin/rails about` prints Rails 8.1.4.1 / Ruby 4.0.10.
+- [x] Step 5: Commit.
 
 ### Task 2: Domain library port (`lib/test_server`)
+- Commit: 63de7e2d2c09ee966fcb1fb9578d5b92b6b9c91a
 
 **Files:** `src/lib/test_server/**`, `src/config/initializers/{to_bool,change_values}.rb`, `src/spec/lib/**`
 
-- [ ] Step 1: Write specs: encoders (null/base64/base64_strict/gzip round-trip), `Checksum`, `Sha256Calculator`, `MD5Calculator`, `CommandRunner` (exit status, timeout → 99), `VirusDetector` (missing command message, virus found via fake script exit 1, clean exit 0, ERROR line), `FiletypeDetector` (`file -b` → "ASCII text"), `UploadedFile` (size table, blank?, name), `FileDeleter`, `WebHelper#encode/generate_*`, `ParameterSanitizer`, `String#to_bool`.
-- [ ] Step 2: Run → fail. Step 3: port code: drop `filemagic`, `OpenStruct` → `Struct`/`Data`, Zeitwerk naming (`md5_calculator.rb` → `MD5Calculator` via inflection acronym `MD5`), remove dead files (server.rb, ui_logger.rb, template_file.rb, process_environment.rb, access_logger.rb, null_access_logger.rb, error_handler.rb, error_messages.rb).
-- [ ] Step 4: Run → pass. Step 5: Commit.
+- [x] Step 1: Write specs: encoders (null/base64/base64_strict/gzip round-trip), `Checksum`, `Sha256Calculator`, `MD5Calculator`, `CommandRunner` (exit status, timeout → 99), `VirusDetector` (missing command message, virus found via fake script exit 1, clean exit 0, ERROR line), `FiletypeDetector` (`file -b` → "ASCII text"), `UploadedFile` (size table, blank?, name), `FileDeleter`, `WebHelper#encode/generate_*`, `ParameterSanitizer`, `String#to_bool`.
+- [x] Step 2: Run → fail. Step 3: port code: drop `filemagic`, `OpenStruct` → `Struct`/`Data`, Zeitwerk naming (`md5_calculator.rb` → `MD5Calculator` via inflection acronym `MD5`), remove dead files (server.rb, ui_logger.rb, template_file.rb, process_environment.rb, access_logger.rb, null_access_logger.rb, error_handler.rb, error_messages.rb).
+- [x] Step 4: Run → pass. Step 5: Commit.
 
 ### Task 3: Models, Active Storage, schema, seeds, policies
+- Commit: 60624abb8b6efb9cee6e412582e4537610e9a289
 
 **Files:** `src/app/models/**`, `src/app/policies/**`, `src/db/migrate/*`, `src/db/schema.rb`, `src/db/seeds.rb`, `src/spec/models/**`, `src/spec/policies/**`, `src/spec/factories` (plain helpers, no factory_bot)
 
-- [ ] Step 1: Specs: `User` (default role, approve/removable toggles, `active_for_authentication?`, `inactive_message`), `FileDownload` (requires file + unique label, `size`, `mime_type`, `name`), every policy for admin/user/guest(nil).
-- [ ] Step 2: fail → Step 3: implement (`has_one_attached :file`, squashed migration incl. active_storage tables) → Step 4: pass → Step 5: Commit.
+- [x] Step 1: Specs: `User` (default role, approve/removable toggles, `active_for_authentication?`, `inactive_message`), `FileDownload` (requires file + unique label, `size`, `mime_type`, `name`), every policy for admin/user/guest(nil).
+- [x] Step 2: fail → Step 3: implement (`has_one_attached :file`, squashed migration incl. active_storage tables) → Step 4: pass → Step 5: Commit.
 
 ## Web
 
 ### Task 4: Controllers, routes, HAML views, request specs
+- Commit: db614dd23cd5622cb01b417cf2f39611ae26dcfc
 
 **Files:** `src/app/controllers/**`, `src/app/views/**`, `src/app/helpers/**`, `src/config/routes.rb`, `src/spec/requests/**`
 
-- [ ] Step 1: Request specs per group: string (plain/random/eicar/sleep, count, encoders, caching headers), streaming (plain/random/eicar bodies), reflectors (headers, params, body echo, client IP), static (`/static/plain.html`), dashboard + overview pages, generator (auth required), file uploader (upload with/without options → result page shows SHA256/MD5/filetype), file downloads (CRUD as user, by_label download headers `Content-Disposition: attachment`), whois/dns (stub resolver/whois client), users admin, login/logout, errors (404 page status).
-- [ ] Step 2: fail → Step 3: port controllers (`include Pundit::Authorization`, `ActionController::Live` streaming, Active Storage download via `send_data`/`file.open`), views (haml 6 fixes, `button_to`/turbo data attributes), → Step 4: pass → Step 5: Commit.
+- [x] Step 1: Request specs per group: string (plain/random/eicar/sleep, count, encoders, caching headers), streaming (plain/random/eicar bodies), reflectors (headers, params, body echo, client IP), static (`/static/plain.html`), dashboard + overview pages, generator (auth required), file uploader (upload with/without options → result page shows SHA256/MD5/filetype), file downloads (CRUD as user, by_label download headers `Content-Disposition: attachment`), whois/dns (stub resolver/whois client), users admin, login/logout, errors (404 page status).
+- [x] Step 2: fail → Step 3: port controllers (`include Pundit::Authorization`, `ActionController::Live` streaming, Active Storage download via `send_data`/`file.open`), views (haml 6 fixes, `button_to`/turbo data attributes), → Step 4: pass → Step 5: Commit.
 
 ### Task 5: Frontend — Propshaft, Bootstrap SCSS, Hotwire, Stimulus generator
+- Commit: 347e0ef530e2a20a6436390cf5a6401af86fbc5e
 
 **Files:** `src/app/assets/stylesheets/**`, `src/vendor/stylesheets/bootstrap/**`, `src/app/javascript/**`, `src/config/importmap.rb`, `src/spec/system/**`
 
-- [ ] Step 1: System specs (Cuprite): generator XHR start → result row with URL and `ok`; clone opens new window with query; logout via Turbo delete with confirm; active content alert fires; nav dropdown opens.
-- [ ] Step 2: fail → Step 3: Stimulus `generator_controller.js`, Bootstrap JS via importmap pin (vendored), dartsass build, remove coffee/jQuery → Step 4: pass → Step 5: Commit.
+- [x] Step 1: System specs (Cuprite): generator XHR start → result row with URL and `ok`; clone opens new window with query; logout via Turbo delete with confirm; active content alert fires; nav dropdown opens.
+- [x] Step 2: fail → Step 3: Stimulus `generator_controller.js`, Bootstrap JS via importmap pin (vendored), dartsass build, remove coffee/jQuery → Step 4: pass → Step 5: Commit.
 
 ## Delivery
 
 ### Task 6: Production image, entrypoint, compose
+- Commit: 346ed13be20b04acf1ae272e9013ef989d9b4301
 
 **Files:** `docker/latest/Dockerfile`, `docker/latest/root/**`, `src/bin/docker-entrypoint`, `docker-compose.yml`, `bin/docker/*`, `env.sh`
 
-- [ ] Step 1: `make build` succeeds. Step 2: `docker run -d -p 3000:3000` → `curl -i /` 200, `/test_server/string/plain` 200 `no-cache`, streaming works. Step 3: compose file uses postgres:17 + clamav. Step 4: Commit.
+- [x] Step 1: `make build` succeeds. Step 2: `docker run -d -p 3000:3000` → `curl -i /` 200, `/test_server/string/plain` 200 `no-cache`, streaming works. Step 3: compose file uses postgres:17 + clamav. Step 4: Commit.
 
 ### Task 7: Coverage gate + docs
 
 **Files:** `src/spec/spec_helper.rb` (SimpleCov minimum 85), `README.md`, `README.dev.md`, `AGENTS.md`, `CHANGES.md`
 
-- [ ] Step 1: `make test` green with coverage ≥ 85 %. Step 2: docs updated. Step 3: Commit.
+- [x] Step 1: `make test` green with coverage ≥ 85 %. Step 2: docs updated. Step 3: Commit.

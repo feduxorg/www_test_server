@@ -60,7 +60,6 @@ ENV RAILS_ENV="${RAILS_ENV}" \
     BUNDLE_DEPLOYMENT="1" \
     BUNDLE_WITHOUT="development:test" \
     RAILS_LOG_TO_STDOUT="1" \
-    DEFAULT_MAIL_URL_HOST="http://localhost:3000" \
     DATABASE_URL="sqlite3:/db/production.sqlite3?timeout=10000" \
     STORAGE_PATH="/db/storage" \
     CLAMAV_CLAMD_TCP_SOCKET="3310" \
