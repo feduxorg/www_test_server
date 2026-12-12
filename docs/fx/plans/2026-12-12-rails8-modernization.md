@@ -96,6 +96,7 @@ bin/docker/dev <cmd>   # runs <cmd> in the test image with ./src mounted at /srv
 - [x] Step 1: `make build` succeeds. Step 2: `docker run -d -p 3000:3000` → `curl -i /` 200, `/test_server/string/plain` 200 `no-cache`, streaming works. Step 3: compose file uses postgres:17 + clamav. Step 4: Commit.
 
 ### Task 7: Coverage gate + docs
+- Commit: 57c6567f6170fd661be683c1fe6f4c8e96085b7d
 
 **Files:** `src/spec/spec_helper.rb` (SimpleCov minimum 85), `README.md`, `README.dev.md`, `AGENTS.md`, `CHANGES.md`
 
