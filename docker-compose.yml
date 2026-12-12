@@ -1,53 +1,63 @@
-version: "3"
-
+# Full stack: web + PostgreSQL + ClamAV.
+#
+#   docker network create internal   # once
+#   make build
+#   docker compose up --force-recreate --abort-on-container-exit --remove-orphans
+#
+# All passwords below are development defaults - never put real credentials here.
 services:
   db:
-    image: postgres:11
+    image: postgres:17
     environment:
       POSTGRES_USER: test_production
       POSTGRES_DB: test_production
       POSTGRES_PASSWORD: Test123
     container_name: test-db-1
-    #
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U test_production"]
+      interval: 5s
+      retries: 10
     # Uncomment to persist data
-    #
     # volumes:
-    #   - "./db:/var/lib/postgresql/data"
+    #   - "./db/postgres:/var/lib/postgresql/data"
     networks:
       - internal
 
   av:
-    image: feduxorg/clamav
+    # multi-arch (amd64 + arm64); clamav/clamav has no arm64 build
+    image: clamav/clamav-debian:stable
     container_name: test-av-1
     networks:
       - internal
 
   web:
-    image: feduxorg/www_test_server
+    image: feduxorg/www_test_server:latest
     container_name: test-web-1
     labels:
       - traefik.enable=true
-      - traefik.frontend.rule=Host:test.example.com,localhost
+      - traefik.http.routers.www-test-server.rule=Host(`test.example.com`) || Host(`localhost`)
     environment:
       DATABASE_URL: postgresql://test_production:Test123@test-db-1:5432/test_production
       RAILS_MAX_THREADS: 5
       CLAMAV_CLAMD_TCP_ADDRESS: test-av-1
-      # RAILS_ENV: development
+      ADMIN_EMAIL: admin@example.org
+      ADMIN_PASSWORD: "*Test123"
       # LOG_LEVEL: debug
     ports:
       - 3000:3000
-    #
-    # Uncomment to use development version. Make sure assets are compiled
-    # upfront: rails assets:precompile
-    #
-    # volumes:
-    #   - ./src:/srv/app
+    volumes:
+      - storage:/db
     networks:
       - internal
     depends_on:
-      - db
+      db:
+        condition: service_healthy
+      av:
+        condition: service_started
+
+volumes:
+  storage:
 
 networks:
   internal:
-    external:
-      name: internal
+    external: true

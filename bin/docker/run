@@ -1,13 +1,14 @@
-#!/usr/bin/env sh
+#!/usr/bin/env bash
+# Run the production image on the shared `internal` network (Postgres/ClamAV
+# reachable by container name). Extra arguments are passed to `docker run`.
+set -euo pipefail
 
-set -e
+[ "${CI_DEBUG_TRACE:-false}" = "true" ] && set -x
 
-if [ "${CI_DEBUG_TRACE}" == "true" ]; then
-  set -x
-  env
-fi
-
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+cd "$ROOT"
+# shellcheck source=SCRIPTDIR/../../env.sh
 source ./env.sh
 
-echo docker run --name ${DOCKER_CONTAINER_NAME} --rm -it --network ${CI_NETWORK_MODE} -v $(pwd)/:/local_data $* ${DOCKER_CURRENT_IMAGE_TAG}
-docker run --name ${DOCKER_CONTAINER_NAME} --rm -it --network ${CI_NETWORK_MODE} -v $(pwd)/:/local_data $* ${DOCKER_CURRENT_IMAGE_TAG}
+echo docker run --name "${DOCKER_CONTAINER_NAME}" --rm -it --network "${CI_NETWORK_MODE}" -p 3000:3000 "$@" "${DOCKER_CURRENT_IMAGE_TAG}"
+docker run --name "${DOCKER_CONTAINER_NAME}" --rm -it --network "${CI_NETWORK_MODE}" -p 3000:3000 "$@" "${DOCKER_CURRENT_IMAGE_TAG}"

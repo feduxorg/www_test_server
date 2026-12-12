@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Container entrypoint (replaces the former `Init` script):
+#   1. wait for the database when DATABASE_URL points to a network service
+#   2. render /etc/clamav/clamd.conf from its template (clamdscan -> clamd TCP)
+#   3. create/migrate/seed the database (db:prepare is idempotent)
+#   4. exec the given command (default: rails server)
+set -euo pipefail
+
+if [ "${1:-}" = "./bin/rails" ] && [ "${2:-}" = "server" ]; then
+  echo "-- Waiting for the database to be available"
+  /usr/local/bin/wait-for-it "${DATABASE_URL:-}"
+
+  if [ -f /etc/clamav/clamd.conf.tpl ]; then
+    echo "-- Render ClamAV client configuration (clamd at ${CLAMAV_CLAMD_TCP_ADDRESS:-?}:${CLAMAV_CLAMD_TCP_SOCKET:-?})"
+    envsubst < /etc/clamav/clamd.conf.tpl > /etc/clamav/clamd.conf
+  fi
+
+  echo "-- Prepare database"
+  LOG_LEVEL=warn ./bin/rails db:prepare
+
+  echo "-- Configuration"
+  env | sort | sed -E 's/^([^=]*(PASSWORD|SECRET|KEY)[^=]*)=.*/\1=[FILTERED]/I'
+
+  echo "-- Start application"
+fi
+
+exec "$@"

@@ -1,3 +1,0 @@
-#!/usr/bin/env sh
-
-echo "-- This is $0. Run me to get help"

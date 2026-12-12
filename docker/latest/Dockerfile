@@ -74,13 +74,15 @@ RUN ln -sf /usr/lib/*-linux-gnu/libjemalloc.so.2 /usr/local/lib/libjemalloc.so \
   && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives \
   && groupadd --system --gid 1000 app \
   && useradd app --uid 1000 --gid 1000 --create-home --shell /bin/bash \
-  && mkdir -p /db/storage && chown -R app:app /db /etc/clamav
+  && mkdir -p /db/storage && chown -R app:app /db
 
 COPY --from=build "${BUNDLE_PATH}" "${BUNDLE_PATH}"
 COPY --from=build --chown=app:app /srv/app /srv/app
 COPY docker/latest/root /
 
-RUN echo "Build on $(date '+%Y-%m-%d %H:%M:%S')" > /release.txt \
+RUN chmod 0755 /usr/local/bin/wait-for-it /srv/app/bin/* \
+  && chown -R app:app /etc/clamav \
+  && echo "Build on $(date '+%Y-%m-%d %H:%M:%S')" > /release.txt \
   && mkdir -p /srv/app/tmp /srv/app/log && chown -R app:app /srv/app/tmp /srv/app/log
 
 USER 1000:1000
@@ -89,4 +91,4 @@ VOLUME ["/db"]
 EXPOSE 3000
 
 ENTRYPOINT ["/usr/bin/dumb-init", "--", "/srv/app/bin/docker-entrypoint"]
-CMD ["./bin/rails", "server"]
+CMD ["./bin/rails", "server", "-b", "0.0.0.0", "-p", "3000"]

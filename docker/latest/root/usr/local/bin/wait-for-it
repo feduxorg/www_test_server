@@ -1,6 +1,7 @@
 #!/usr/bin/env ruby
 
 require 'socket'
+require 'uri'
 require 'timeout'
 
 class Host
