@@ -34,3 +34,6 @@
 # worktrees
 .worktrees/
 .claude/worktrees/
+
+# Human partner profile: personal, never committed
+AGENTS.local.md
