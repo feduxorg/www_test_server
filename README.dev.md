@@ -2,7 +2,7 @@
 
 Developer and tooling documentation for the HTTP proxy test server. User
 documentation (running the image, endpoints, configuration) is in
-[README.md](README.md). The default branch is `master`.
+[README.md](README.md). The default branch is `main`.
 
 ## Prerequisites
 

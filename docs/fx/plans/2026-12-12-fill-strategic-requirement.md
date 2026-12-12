@@ -6,7 +6,7 @@
 
 **Goal:** Replace the template stub in `REQUIREMENT.md` with the strategic requirement of the HTTP-proxy test server, derived from `AGENTS.md`, `README.md`, `README.dev.md` and `src/`.
 
-**Architecture:** Doc-only change: one task rewrites `REQUIREMENT.md` (five template headings kept), adds one `CHANGES.llm.md` entry and commits both together with this plan on `master`.
+**Architecture:** Doc-only change: one task rewrites `REQUIREMENT.md` (five template headings kept), adds one `CHANGES.llm.md` entry and commits both together with this plan on `main`.
 
 **Tech Stack:** Markdown.
 
@@ -19,7 +19,7 @@
 
 ## Global Constraints
 
-- Work on the current default branch checkout (`master`); no new branch, no push.
+- Work on the current default branch checkout (`main`); no new branch, no push.
 - Stage explicit paths only; never `git add -A`; leave pre-existing untracked/dirty user files alone.
 - Commits use `git commit -F .tmp/commit-task-N.txt` with subject `checkpoint(fill-strategic-requirement): task <N> — <summary>` and trailers `Plan-ID: a3f7cf10` and `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 - Never run `make deploy` or push images; never add real credentials (`src/.env`, `docker-compose.yml` hold development defaults only).

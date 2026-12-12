@@ -24,7 +24,7 @@ silently skip a rule because the skill it names is unavailable.
 Rails web application used as a test target for HTTP proxies: users upload and
 download files (virus-scanned with ClamAV), with Devise/Pundit authentication
 and authorization. It ships as a Docker image (`feduxorg/www_test_server`,
-port 3000). The default branch is `master`.
+port 3000). The default branch is `main`.
 
 ### Layout
 
